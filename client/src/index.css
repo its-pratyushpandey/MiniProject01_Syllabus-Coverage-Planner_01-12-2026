@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+:root {
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #25243a;
+  background: #f7f7fa;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  --ink: #25243a;
+  --muted: #828194;
+  --line: #ecebf2;
+  --paper: #fff;
+  --canvas: #f7f7fa;
+  --accent: #7267d7;
+  --accent-deep: #594ebc;
+  --accent-soft: #f0efff;
+  --green: #388a69;
+  --shadow: 0 10px 32px rgb(34 31 71 / 4%);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid #b8b2ff;
+  outline-offset: 2px;
+}
+::selection { color: #30286c; background: #e6e3ff; }
+#root { min-height: 100vh; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.viva-voice { margin-top: 20px; padding: 18px; border: 1px solid #eeedf5; border-radius: 12px; background: #fbfaff; }
+.viva-voice-status { display: flex; align-items: center; gap: 12px; }
+.viva-voice-indicator { display: grid; width: 42px; height: 42px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #eeedff; color: #7166d4; }
+.viva-voice-indicator.listening { background: #eaf6f0; color: #388a69; animation: viva-pulse 1.8s ease-in-out infinite; }
+.viva-voice-indicator.connecting, .viva-voice-indicator.finishing { background: #f3f1ff; color: #7166d4; }
+.viva-voice-status strong, .viva-transcript strong { color: #38364c; font-size: 12px; }
+.viva-voice-status p, .viva-transcript p { margin: 4px 0 0; color: #858397; font-size: 11px; line-height: 1.6; }
+.viva-transcript { margin-top: 15px; padding: 12px; border: 1px solid #e8e6f4; border-radius: 9px; background: #fff; }
+.viva-transcript p { color: #57556d; white-space: pre-wrap; }
+.viva-voice-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 15px; }
+.viva-processing { color: #77748c; font-size: 11px; }
+.viva-privacy-note { margin: 12px 0 0; color: #9694a5; font-size: 10px; line-height: 1.5; }
+@keyframes viva-pulse { 50% { box-shadow: 0 0 0 7px rgb(56 138 105 / 10%); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
