@@ -66,9 +66,9 @@ For deployment health checks, use `GET /api/health/ready`; it returns `503` unti
 
 ## ☁️ Before deploying
 
-- Set `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, and `CLIENT_URL` in the server environment.
+- Set `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, and `CLIENT_URL` in the server environment. `CLIENT_URL` should be the frontend origin only (scheme + host, no path); multiple origins may be comma-separated.
 - Keep admin and AI provider credentials private; do not commit `.env` files.
 - Use HTTPS and configure private, durable storage for uploaded documents (`UPLOAD_DIR`).
-- For separately hosted web and API apps, set `VITE_API_BASE_URL` to the API’s `/api` URL.
+- For Vercel, keep `VITE_API_BASE_URL=/api` and proxy API requests to the server so session cookies remain same-origin. The included `client/vercel.json` configures this proxy.
 
 See [.env.example](./.env.example) for available server settings. The web client and API can be deployed separately; configure the client build and server start commands for your hosting provider.

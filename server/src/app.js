@@ -15,6 +15,25 @@ import User from './models/User.js'
 import { ensureDefaultCategories } from './models/Category.js'
 import { requireDatabase } from './middleware/auth.js'
 
+function getAllowedClientOrigins() {
+  const configuredOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+  if (!configuredOrigins.length) throw new Error('CLIENT_URL must contain at least one HTTP or HTTPS origin.')
+
+  return [...new Set(configuredOrigins.map((origin) => {
+    let url
+    try {
+      url = new URL(origin)
+    } catch {
+      throw new Error('CLIENT_URL entries must be valid HTTP or HTTPS URLs.')
+    }
+    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('CLIENT_URL entries must use HTTP or HTTPS.')
+    return url.origin
+  }))]
+}
+
 export function createApp({ initialDatabaseStatus = 'not-configured' } = {}) {
   const app = express()
   app.locals.databaseReady = false
@@ -22,7 +41,7 @@ export function createApp({ initialDatabaseStatus = 'not-configured' } = {}) {
   app.disable('x-powered-by')
   app.use(helmet())
   app.use(cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: getAllowedClientOrigins(),
     credentials: true,
   }))
   app.use(express.json({ limit: '1mb' }))
