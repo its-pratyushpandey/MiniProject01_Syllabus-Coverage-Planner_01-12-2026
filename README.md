@@ -48,8 +48,8 @@ Admin access works in two safe ways:
 - **Deployment:** set the following **in your hosting provider’s private environment settings**. The server creates this admin account if it does not already exist:
 
 ```dotenv
-ADMIN_EMAIL=your-demo-admin@example.com
-ADMIN_PASSWORD=<use-a-unique-strong-password>
+ADMIN_EMAIL= pratyush@gmail.com
+ADMIN_PASSWORD=11111111
 ```
 
 Restart the API, then sign in using the Admin option. For a public demo, use a separate demo deployment and database with no real student data. **Never publish an admin password or reuse production credentials.** Share demo access privately and rotate it regularly.
