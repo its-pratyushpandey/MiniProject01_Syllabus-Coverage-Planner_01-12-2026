@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Activity, ArrowRight, ArrowUpRight, BrainCircuit, CalendarDays, CheckCircle2, FileText, GraduationCap, Target, Zap } from 'lucide-react'
 import { api } from '../lib/api'
+import { SiteFooter } from '../components/SiteFooter'
 
 export function Landing() {
   const reduceMotion = useReducedMotion()
@@ -35,6 +36,6 @@ export function Landing() {
       ].map(({ icon: Icon, title, copy }, index) => <motion.article className="feature-card" key={title} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * 0.08 }}><div className="feature-icon"><Icon size={20} /></div><h3>{title}</h3><p>{copy}</p><span className="feature-index">0{index + 1}</span></motion.article>)}</div></section>
       <section className="final-cta" id="how"><div><span className="eyebrow">START WITH WHAT YOU KNOW</span><h2>Get a clearer view<br />of what’s next.</h2><p>Add your subjects and build a study practice that feels doable.</p></div><Link className="button button-light button-lg" to="/register">Create your free workspace <ArrowRight size={16} /></Link></section>
     </main>
-    <footer className="landing-footer"><Link className="brand" to="/"><span className="brand-mark"><GraduationCap size={17} /></span><span>syllabus<span className="brand-light">.study</span></span></Link><span>Made for steady progress.</span><span className="system-status">{setup?.database === 'connected' ? 'Workspace ready' : 'Setup mode'} · AI {setup?.ai.configured ? 'connected' : 'needs configuration'}</span></footer>
+    <SiteFooter variant="marketing" status={`${setup?.database === 'connected' ? 'Workspace ready' : 'Setup mode'} · AI ${setup?.ai.configured ? 'connected' : 'needs configuration'}`} />
   </div>
 }

@@ -18,6 +18,12 @@ Plan your syllabus, track your progress, and prepare for exams in one calm, focu
 
 React · TypeScript · Vite · Tailwind CSS · Express · MongoDB
 
+## 📚 Project documentation
+
+The project documentation lives in [`Docs/`](./Docs/), starting with the
+[documentation index](./Docs/00_Syllabus_Coverage_Index.md). It covers the product,
+architecture, database, features, API, and deployment.
+
 ## 🚀 Run it locally
 
 **You’ll need:** Node.js 20.19+, npm, and MongoDB.

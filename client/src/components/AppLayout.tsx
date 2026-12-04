@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowUpRight, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronDown, CircleHelp, Clock3, GraduationCap, LayoutDashboard, LogOut, Menu, MessageSquareText, Mic, PanelLeftClose, Settings2, ShieldCheck, Sparkles, Target, X, Zap } from 'lucide-react'
+import { BookOpen, CalendarDays, ChartNoAxesCombined, ChevronDown, CircleHelp, GraduationCap, LayoutDashboard, LogOut, Menu, MessageSquareText, Mic, Settings2, ShieldCheck, Sparkles, Target, X, Zap } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { api, authApi, errorMessage, type Syllabus } from '../lib/api'
 import { Button, Notice } from './UI'
+import { SiteFooter } from './SiteFooter'
 
 const mainLinks = [
   { label: 'Overview', path: '/app', icon: LayoutDashboard },
@@ -145,12 +146,13 @@ export function AppLayout() {
   const navigate = useNavigate()
   const isAdmin = user?.role === 'admin'
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
+  const [toolsOpen, setToolsOpen] = useState(false)
   const [syllabi, setSyllabi] = useState<Syllabus[]>([])
   const [selected, setSelected] = useState(() => localStorage.getItem('active-syllabus') || '')
   const [selectionOpen, setSelectionOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const pickerRef = useRef<HTMLDivElement>(null)
+  const toolsMenuRef = useRef<HTMLDivElement>(null)
 
   const syncSyllabi = useCallback(async () => {
     if (isAdmin) return
@@ -202,6 +204,22 @@ export function AppLayout() {
     }
   }, [selectionOpen])
 
+  useEffect(() => {
+    if (!toolsOpen) return
+    function onPointerDown(event: MouseEvent) {
+      if (toolsMenuRef.current && !toolsMenuRef.current.contains(event.target as Node)) setToolsOpen(false)
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setToolsOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [toolsOpen])
+
   function chooseSyllabus(id: string) {
     setSelected(id)
     if (id) localStorage.setItem('active-syllabus', id)
@@ -214,67 +232,81 @@ export function AppLayout() {
     setUser(null); navigate('/')
   }
 
+  function closeNavigation() {
+    setMobileOpen(false)
+    setToolsOpen(false)
+  }
+
   const effectiveSelected = syllabi.some((item) => item._id === selected) ? selected : (syllabi[0]?._id || '')
   const active = syllabi.find((item) => item._id === effectiveSelected)
-  const title = location.pathname === '/app/admin'
-    ? 'Admin review'
-    : [...mainLinks, ...studyLinks].find((item) => item.path === location.pathname)?.label
-      || (location.pathname.includes('/syllabi/') ? 'Syllabus workspace' : location.pathname.includes('profile') ? 'Preferences' : 'Workspace')
   const context: WorkspaceContext = { syllabi, selected: effectiveSelected, chooseSyllabus, refreshSyllabi: syncSyllabi }
+  const isLinkActive = (path: string) => location.pathname === path
+    || (path === '/app/syllabi' && location.pathname.startsWith('/app/syllabi/'))
+  const isToolsActive = studyLinks.some(({ path }) => location.pathname === path)
 
-  return <div className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
-    {mobileOpen && <button className="mobile-backdrop" onClick={() => setMobileOpen(false)} aria-label="Close navigation" />}
-    <aside className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`}>
-      <div className="sidebar-brand-row">
-        <Link className="brand" to={isAdmin ? '/app/admin' : '/app'} onClick={() => setMobileOpen(false)}>
+  return <div className="app-shell">
+    <header className="app-navbar">
+      <div className="navbar-inner">
+        <Link className="brand" to={isAdmin ? '/app/admin' : '/app'} onClick={closeNavigation}>
           <span className="brand-mark"><GraduationCap size={18} /></span>
           <span>syllabus<span className="brand-light">.study</span></span>
         </Link>
-        <button className="sidebar-close" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={18} /></button>
-      </div>
-      {!isAdmin && <div className="syllabus-select-wrap" ref={pickerRef}>
-        <button type="button" className="syllabus-select" aria-expanded={selectionOpen} aria-haspopup="listbox" onClick={() => setSelectionOpen((open) => !open)}>
-          <span className="select-icon"><BookOpen size={16} /></span>
-          <span className="select-text"><small>ACTIVE SUBJECT</small><strong>{active?.title || 'Choose a syllabus'}</strong></span>
-          <ChevronDown size={15} className={selectionOpen ? 'rotate' : ''} />
-        </button>
-        {selectionOpen && <div className="select-dropdown" role="listbox" aria-label="Choose a syllabus">
-          {syllabi.length
-            ? syllabi.map((item) => <button type="button" role="option" aria-selected={item._id === effectiveSelected} key={item._id} onClick={() => chooseSyllabus(item._id)}>{item.title}</button>)
-            : <button type="button" onClick={() => { setSelectionOpen(false); setMobileOpen(false); navigate('/app/syllabi') }}>Create your first syllabus</button>}
-        </div>}
-      </div>}
-      {isAdmin ? <>
-        <div className="side-label">ADMINISTRATION</div>
-        <nav className="side-nav">
-          <Link className={`side-link ${location.pathname === '/app/admin' ? 'active' : ''}`} to="/app/admin" onClick={() => setMobileOpen(false)}>
-            <Target size={17} /><span>Admin review</span>
-          </Link>
+        <nav className="navbar-links" aria-label="Main navigation">
+          {isAdmin
+            ? <Link className={`navbar-link ${isLinkActive('/app/admin') ? 'active' : ''}`} to="/app/admin"><Target size={16} /> Admin review</Link>
+            : <>
+              {mainLinks.map(({ label, path, icon: Icon }) => <Link className={`navbar-link ${isLinkActive(path) ? 'active' : ''}`} key={path} to={path} onClick={closeNavigation}><Icon size={16} /> {label}{path === '/app/syllabi' && <span className="navbar-count">{syllabi.length}</span>}</Link>)}
+              <div className="nav-tools-wrap" ref={toolsMenuRef}>
+                <button type="button" className={`navbar-link nav-tools-trigger ${isToolsActive ? 'active' : ''}`} aria-expanded={toolsOpen} onClick={() => setToolsOpen((open) => !open)}>
+                  <Sparkles size={16} /> Study tools <ChevronDown size={14} className={toolsOpen ? 'rotate' : ''} />
+                </button>
+                {toolsOpen && <div className="nav-tools-menu" aria-label="Study tools">
+                  {studyLinks.map(({ label, path, icon: Icon }) => <Link className={`nav-tools-link ${isLinkActive(path) ? 'active' : ''}`} key={path} to={path} onClick={() => setToolsOpen(false)}><Icon size={16} /><span>{label}</span></Link>)}
+                </div>}
+              </div>
+            </>}
         </nav>
-      </> : <>
-        <div className="side-label">WORKSPACE</div>
-        <nav className="side-nav">{mainLinks.map(({ label, path, icon: Icon }) => <Link className={`side-link ${location.pathname === path || (path !== '/app' && location.pathname.startsWith(path)) ? 'active' : ''}`} key={path} to={path} onClick={() => setMobileOpen(false)}><Icon size={17} /><span>{label}</span>{path === '/app/syllabi' && <span className="side-count">{syllabi.length}</span>}</Link>)}</nav>
-        <div className="side-label side-spaced">YOUR STUDY TOOLS</div>
-        <nav className="side-nav">{studyLinks.map(({ label, path, icon: Icon }) => <Link className={`side-link ${location.pathname === path ? 'active' : ''}`} key={path} to={path} onClick={() => setMobileOpen(false)}><Icon size={17} /><span>{label}</span></Link>)}</nav>
-      </>}
-      <div className="sidebar-bottom">
-        {!isAdmin && <div className="sidebar-tip"><div className="tip-icon"><Sparkles size={14} /></div><strong>Small steps add up.</strong><p>A little progress today makes tomorrow easier.</p><Link to="/app/planner" onClick={() => setMobileOpen(false)}>See today's plan <ArrowUpRight size={13} /></Link></div>}
-        <button className="profile-button" onClick={() => { setMobileOpen(false); navigate('/app/profile') }}><span className="profile-avatar">{user?.name.slice(0, 1).toUpperCase()}</span><span className="profile-copy"><strong>{user?.name}</strong><small>{isAdmin ? 'Administrator' : 'Student workspace'}</small></span><Settings2 size={16} /></button>
+        <div className="navbar-actions">
+          {!isAdmin && <div className="syllabus-select-wrap navbar-syllabus" ref={pickerRef}>
+            <button type="button" className="syllabus-select" aria-expanded={selectionOpen} aria-haspopup="listbox" onClick={() => setSelectionOpen((open) => !open)}>
+              <span className="select-icon"><BookOpen size={16} /></span>
+              <span className="select-text"><small>ACTIVE SUBJECT</small><strong>{active?.title || 'Choose a syllabus'}</strong></span>
+              <ChevronDown size={15} className={selectionOpen ? 'rotate' : ''} />
+            </button>
+            {selectionOpen && <div className="select-dropdown" role="listbox" aria-label="Choose a syllabus">
+              {syllabi.length
+                ? syllabi.map((item) => <button type="button" role="option" aria-selected={item._id === effectiveSelected} key={item._id} onClick={() => chooseSyllabus(item._id)}>{item.title}</button>)
+                : <button type="button" onClick={() => { setSelectionOpen(false); navigate('/app/syllabi') }}>Create your first syllabus</button>}
+            </div>}
+          </div>}
+          <button className="navbar-profile" onClick={() => { closeNavigation(); navigate('/app/profile') }} aria-label="Open profile and preferences">
+            <span className="profile-avatar">{user?.name.slice(0, 1).toUpperCase()}</span>
+            <span className="profile-copy"><strong>{user?.name}</strong><small>{isAdmin ? 'Administrator' : 'Student workspace'}</small></span>
+            <Settings2 size={16} />
+          </button>
+          <button className="navbar-logout" aria-label="Sign out" onClick={logout}><LogOut size={17} /></button>
+          <button className="navbar-toggle" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)}>
+            {mobileOpen ? <X size={19} /> : <Menu size={19} />}
+          </button>
+        </div>
       </div>
-    </aside>
+      {mobileOpen && <nav className="mobile-nav-panel" aria-label="Mobile navigation">
+        {isAdmin ? <>
+          <div className="mobile-nav-label">ADMINISTRATION</div>
+          <Link className={`mobile-nav-link ${isLinkActive('/app/admin') ? 'active' : ''}`} to="/app/admin" onClick={closeNavigation}><Target size={17} /> Admin review</Link>
+        </> : <>
+          <div className="mobile-nav-label">WORKSPACE</div>
+          {mainLinks.map(({ label, path, icon: Icon }) => <Link className={`mobile-nav-link ${isLinkActive(path) ? 'active' : ''}`} key={path} to={path} onClick={closeNavigation}><Icon size={17} /> {label}{path === '/app/syllabi' && <span className="navbar-count">{syllabi.length}</span>}</Link>)}
+          <div className="mobile-nav-label">STUDY TOOLS</div>
+          {studyLinks.map(({ label, path, icon: Icon }) => <Link className={`mobile-nav-link ${isLinkActive(path) ? 'active' : ''}`} key={path} to={path} onClick={closeNavigation}><Icon size={17} /> {label}</Link>)}
+        </>}
+        <div className="mobile-nav-account">
+          <button className="mobile-nav-link" onClick={() => { closeNavigation(); navigate('/app/profile') }}><Settings2 size={17} /> Profile & preferences</button>
+          <button className="mobile-nav-link" onClick={logout}><LogOut size={17} /> Sign out</button>
+        </div>
+      </nav>}
+    </header>
     <div className="app-main">
-      <header className="topbar">
-        <div className="topbar-left">
-          <button className="mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu size={19} /></button>
-          <button className="collapse-button" aria-label="Toggle sidebar" onClick={() => setCollapsed(!collapsed)}><PanelLeftClose size={17} /></button>
-          <span className="breadcrumb">{isAdmin ? 'Admin' : 'Workspace'} <span>/</span> <strong>{title}</strong></span>
-        </div>
-        <div className="topbar-right">
-          <span className="topbar-date"><Clock3 size={14} /> {isAdmin ? 'Topic categorization mode' : 'Your next step, at your pace'}</span>
-          <div className="topbar-divider" />
-          <button className="icon-action" aria-label="Sign out" onClick={logout}><LogOut size={17} /></button>
-        </div>
-      </header>
       {notice && <Notice tone="error">{notice}</Notice>}
       <main className="page-content">
         <AnimatePresence mode="wait">
@@ -283,7 +315,7 @@ export function AppLayout() {
           </motion.div>
         </AnimatePresence>
       </main>
-      <footer className="app-footer"><span>Made for steady progress.</span><span><ShieldCheck size={13} /> Your study space is private</span></footer>
+      <SiteFooter variant="workspace" role={isAdmin ? 'admin' : 'student'} status="Your study space is private" />
     </div>
   </div>
 }
